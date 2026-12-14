@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    container_name: app
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - .:/app
+    networks:
+      - mynetwork
+    restart: always
+
+networks:
+  mynetwork:
+    driver: bridge
