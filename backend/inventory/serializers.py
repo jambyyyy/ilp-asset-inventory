@@ -9,5 +9,8 @@ class DepartmentSerializer(serializers.ModelSerializer):
     class Meta: model = Department; fields = ["id", "name", "sections"]
 
 class AssetSerializer(serializers.ModelSerializer):
-    section_name = serializers.CharField(source="section.__str__", read_only=True)
+    section_name = serializers.SerializerMethodField()
+    department_name = serializers.SerializerMethodField()
+    def get_section_name(self, o): return o.section.name if o.section else ""
+    def get_department_name(self, o): return o.section.department.name if o.section else ""
     class Meta: model = Asset; fields = "__all__"

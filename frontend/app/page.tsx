@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Check } from "lucide-react";
 import { actions, loadDepartments, saveAsset, RootState } from "@/lib/store";
 import { TYPES, FIELDS, CHECKS, PC_LOCATIONS, AssetType } from "@/lib/config";
+import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -35,22 +36,7 @@ export default function Page() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center gap-4 bg-navy-bar px-6 py-3 text-white">
-        <img
-          src="/logo.png"
-          alt="Iligan Light & Power logo"
-          className="h-12 w-12 rounded-full"
-        />
-        <div>
-          <p className="text-lg font-bold leading-tight">
-            ILIGAN LIGHT &amp; POWER, INC.
-          </p>
-          <p className="text-sm font-medium">We Power the future NOW</p>
-        </div>
-        <span className="ml-auto rounded-full border border-white/40 px-4 py-1.5 text-sm">
-          {s.saved} reviewed this session
-        </span>
-      </header>
+      <Header />
 
       <section className="bg-gradient-to-r from-navy-deep via-navy to-[#14409a] px-6 pb-24 pt-14 text-white">
         <div className="mx-auto max-w-5xl">
@@ -319,11 +305,15 @@ export default function Page() {
               </p>
               <p className="text-slate-600">
                 Tag {s.result?.asset?.tag} is saved under{" "}
+                {s.result?.asset?.department_name} /{" "}
                 {s.result?.asset?.section_name}.
               </p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button onClick={() => d(actions.nextAsset())}>
                   Review next asset
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href="/inventory">View inventory</a>
                 </Button>
                 <Button
                   variant="outline"
@@ -344,12 +334,14 @@ export default function Page() {
                 {s.saved} asset records were saved. Unresolved issues and
                 recommendations stay on each record.
               </p>
-              <Button
-                className="justify-self-start"
-                onClick={() => d(actions.nextAsset())}
-              >
-                Start a new review
-              </Button>
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => d(actions.nextAsset())}>
+                  Start a new review
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href="/inventory">View inventory</a>
+                </Button>
+              </div>
             </div>
           )}
         </div>

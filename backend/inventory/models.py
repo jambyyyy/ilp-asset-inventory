@@ -12,13 +12,16 @@ class Section(models.Model):
 
 class Asset(models.Model):
     TYPES = [("tv", "TV"), ("ip_phone", "IP Phone"), ("printer_scanner", "Printer / Scanner"), ("pc", "PC")]
-    section = models.ForeignKey(Section, related_name="assets", on_delete=models.PROTECT)
+    section = models.ForeignKey(Section, related_name="assets", null=True, blank=True, on_delete=models.SET_NULL)
     asset_type = models.CharField(max_length=20, choices=TYPES)
-    tag = models.CharField(max_length=60, db_index=True)
+    tag = models.CharField(max_length=60, blank=True, db_index=True)
     hostname = models.CharField(max_length=80, blank=True, db_index=True)
-    location = models.CharField(max_length=120, blank=True)  # PC: Luinab / Gaisano / Robinson / Palao
-    details = models.JSONField(default=dict)                 # type-specific specs
-    observed_status = models.CharField(max_length=200)
+    location = models.CharField(max_length=120, blank=True)
+    details = models.JSONField(default=dict)
+    observed_status = models.CharField(max_length=200, blank=True)
     has_issue = models.BooleanField(default=False)
     remarks = models.TextField(default="None")
+    recommendation = models.TextField(default="None")
+    needs_review = models.BooleanField(default=False, db_index=True)
+    review_note = models.TextField(blank=True)
     updated_at = models.DateTimeField(auto_now=True)
