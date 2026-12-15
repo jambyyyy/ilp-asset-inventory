@@ -14,16 +14,19 @@ export const fetchAssets = createAsyncThunk(
 
 export const resolveAsset = createAsyncThunk(
   "inventory/resolve",
-  async (a: { id: number; section?: number }) => {
-    const r = await fetch(`${API}/assets/${a.id}/`, {
+  async (a: {
+    id: number;
+    section?: number;
+    needs_review: boolean;
+    review_note: string;
+  }) => {
+    const { id, ...changes } = a;
+    const r = await fetch(`${API}/assets/${id}/`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        section: a.section,
-        needs_review: false,
-        review_note: "",
-      }),
+      body: JSON.stringify(changes),
     });
+    if (!r.ok) throw new Error("Save failed");
     return r.json();
   },
 );
