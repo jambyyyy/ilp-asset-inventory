@@ -112,7 +112,7 @@ const Field = ({ label, need, children }: any) => (
   </label>
 );
 
-export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
+export default function ReviewModal({ asset, items, onClose, onSaved, hasNext }: any) {
   const deps = useSelector((s: any) => s.wizard.departments);
   const t: string = asset.asset_type;
   const d0 = asset.details || {};
@@ -156,7 +156,7 @@ export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
     .split("; ")
     .filter(Boolean);
 
-  const send = async (method: string, body?: any) => {
+  const send = async (method: string, body?: any, goNext = false) => {
     setBusy(true);
     setError("");
     try {
@@ -166,14 +166,14 @@ export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
         body: body && JSON.stringify(body),
       });
       if (!r.ok) throw new Error();
-      onSaved();
+      onSaved(goNext);
     } catch {
       setError("Could not save. Check that the backend is running.");
       setBusy(false);
     }
   };
 
-  const save = (mode: "keep" | "done" | "back") => {
+  const save = (mode: "keep" | "done" | "back", goNext = false) => {
     const v = Object.fromEntries(
       Object.entries(f).map(([k, x]) => [k, x.trim()]),
     );
@@ -196,7 +196,7 @@ export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
       body.needs_review = true;
       body.review_note = (asset.review_note || "").replace(DONE, "");
     }
-    send("PATCH", body);
+    send("PATCH", body, goNext);
   };
 
   return (
@@ -272,7 +272,9 @@ export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
                 setSec("");
               }}
             >
-              <option value="">Choose department</option>
+              <option value="" disabled hidden>
+                Choose department
+              </option>
               {deps.map((x: any) => (
                 <option key={x.id} value={x.id}>
                   {x.name}
@@ -286,7 +288,9 @@ export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
               value={sec}
               onChange={(e) => setSec(e.target.value)}
             >
-              <option value="">Choose section</option>
+              <option value="" disabled hidden>
+                Choose section
+              </option>
               {sections.map((x: any) => (
                 <option key={x.id} value={x.id}>
                   {x.name}
@@ -395,11 +399,17 @@ export default function ReviewModal({ asset, items, onClose, onSaved }: any) {
               </Button>
             ) : (
               <Button
+                variant={hasNext ? "outline" : "default"}
                 disabled={busy || !sec}
                 title={!sec ? "Choose a department and section first" : ""}
                 onClick={() => save("done")}
               >
                 Save and mark reviewed
+              </Button>
+            )}
+            {!isDone && hasNext && (
+              <Button disabled={busy || !sec} onClick={() => save("done", true)}>
+                Save and next
               </Button>
             )}
           </div>

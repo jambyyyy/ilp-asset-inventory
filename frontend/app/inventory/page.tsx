@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import Header from "@/components/header";
 import { fetchAssets } from "@/lib/inventory";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
+import BackButton from "@/components/back_button";
 
 const PER_PAGE = 20;
 const TABS = [
@@ -50,6 +50,11 @@ export default function Inventory() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
+    // arrives from the search box in the top bar
+    setQ(new URLSearchParams(window.location.search).get("q") ?? "");
+  }, []);
+
+  useEffect(() => {
     setPage(1);
     const t = setTimeout(() => d(fetchAssets({ type, q })), 250);
     return () => clearTimeout(t);
@@ -75,9 +80,17 @@ export default function Inventory() {
 
   return (
     <>
-      <Header />
       <main className="mx-auto max-w-6xl px-6 py-8">
-        <h1 className="text-3xl font-bold text-navy">Inventory</h1>
+        <BackButton />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold text-navy">Inventory</h1>
+          <Button asChild>
+            <a href={`${process.env.NEXT_PUBLIC_API}/assets/export/`} download>
+              <Download size={16} />
+              Download Excel
+            </a>
+          </Button>
+        </div>
         <p className="mt-1 text-slate-600">
           {loading
             ? "Loading…"
@@ -111,10 +124,10 @@ export default function Inventory() {
               key={st}
               onClick={() => setStatus(st)}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold",
+                "rounded-full border px-3 py-1 text-xs font-semibold transition",
                 status === st
                   ? "border-ilp bg-ilp text-white"
-                  : "border-slate-200 bg-white text-slate-600",
+                  : "border-slate-200 bg-white text-slate-600 hover:border-ilp hover:bg-blue-50",
               )}
             >
               {st ? `${st} (${count(st)})` : "All status"}
@@ -122,9 +135,9 @@ export default function Inventory() {
           ))}
         </div>
 
-        <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow">
+        <div className="mt-4 max-h-[65vh] overflow-auto rounded-2xl bg-white shadow">
           <table className="w-full min-w-[700px] text-left text-sm">
-            <thead className="bg-navy text-white">
+            <thead className="sticky top-0 bg-navy text-white">
               <tr>
                 {["Asset", "User", "Department", "Location", "Status", ""].map(
                   (h) => (
@@ -137,7 +150,11 @@ export default function Inventory() {
             </thead>
             <tbody>
               {rows.map((a: any) => (
-                <tr key={a.id} className="border-t hover:bg-slate-50">
+                <tr
+                  key={a.id}
+                  onClick={() => setView(a)}
+                  className="cursor-pointer border-t transition-colors hover:bg-blue-50"
+                >
                   <td className="max-w-64 px-4 py-2">
                     <p className="truncate font-semibold text-navy">
                       {a.tag || a.hostname || "No identifier"}

@@ -29,7 +29,7 @@ def map_status(s):
     k = s.strip().lower()
     if k in ("active", "excellent", "functional"): return "Active", ""
     if k == "inactive": return "Inactive", ""
-    if k in ("new", "new replacement", "replaced", "replaced monitor"): return "New or Replaced", ""
+    if k in ("new or replaced", "new", "new replacement", "replaced", "replaced monitor"): return "New or Replaced", ""
     if k == "defective": return "Defective", ""
     return "Unverified", s
 

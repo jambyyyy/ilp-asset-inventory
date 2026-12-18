@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import Header from "@/components/header";
 import { fetchAssets } from "@/lib/inventory";
 import { loadDepartments } from "@/lib/store";
 import { Button } from "@/components/ui/button";
+import { norm } from "@/lib/utils";
 import { Input, Select } from "@/components/ui/input";
 import ReviewModal from "@/components/review_modal";
+import BackButton from "@/components/back_button";
 
 const DONE = "Reviewed: ";
 const PER_PAGE = 10;
@@ -69,10 +70,15 @@ export default function Queue() {
       (!type || a.asset_type === type) &&
       (!loc || a.location === loc) &&
       (!issue || a.review_note.includes(issue)) &&
-      [a.tag, a.hostname, a.details?.ict_tag, a.details?.user]
-        .join(" ")
-        .toLowerCase()
-        .includes(q.toLowerCase()),
+      q
+        .split(/\s+/)
+        .map(norm)
+        .filter(Boolean)
+        .every((t: string) =>
+          [a.tag, a.hostname, a.details?.ict_tag, a.details?.user].some((v) =>
+            norm(v).includes(t),
+          ),
+        ),
   );
   const shown = status
     ? base.filter((a: any) => a.observed_status === status)
@@ -89,8 +95,8 @@ export default function Queue() {
 
   return (
     <>
-      <Header />
       <main className="mx-auto max-w-5xl px-6 py-8">
+        <BackButton />
         <h1 className="text-3xl font-bold text-navy">Review queue</h1>
         <p className="mt-1 text-slate-600">
           {loading ? "Loading…" : `Showing ${shown.length} of ${list.length}`}
@@ -109,7 +115,7 @@ export default function Queue() {
                 setTab(key);
                 setLoc("");
               }}
-              className={`border-b-2 pb-2 text-sm font-semibold ${
+              className={`border-b-2 pb-2 text-sm font-semibold transition hover:text-ilp ${
                 tab === key
                   ? "border-ilp text-ilp"
                   : "border-transparent text-slate-500"
@@ -161,10 +167,10 @@ export default function Queue() {
               <button
                 key={st}
                 onClick={() => setStatus(st)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                   status === st
                     ? "border-ilp bg-ilp text-white"
-                    : "border-slate-200 bg-white text-slate-600"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-ilp hover:bg-blue-50"
                 }`}
               >
                 {st ? `${st} (${count(st)})` : `All status (${base.length})`}
@@ -175,7 +181,7 @@ export default function Queue() {
         <div className="mt-4 divide-y divide-slate-100 rounded-2xl bg-white shadow">
           {rows.map((a: any) => {
             return (
-              <div key={a.id} className="flex flex-wrap items-center gap-3 p-4">
+              <div key={a.id} className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-blue-50">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy">
                     {a.tag ||
@@ -239,11 +245,14 @@ export default function Queue() {
 
       {active && (
         <ReviewModal
+          key={active.id}
+          hasNext={shown.some((a: any) => a.id !== active.id)}
           asset={active}
           items={items}
           onClose={() => setActive(null)}
-          onSaved={() => {
-            setActive(null);
+          onSaved={(goNext?: boolean) => {
+            const i = shown.findIndex((a: any) => a.id === active.id);
+            setActive(goNext ? (shown[i + 1] ?? shown[i - 1] ?? null) : null);
             d(fetchAssets({}));
           }}
         />

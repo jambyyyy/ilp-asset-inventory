@@ -1,10 +1,14 @@
 from django.db.models import Q
+from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import Department, Section, Asset
 from .serializers import DepartmentSerializer, SectionSerializer, AssetSerializer
 from .logic import validate_asset
+from .export import build_workbook
+from .search import search_assets
 
 class DepartmentViewSet(viewsets.ModelViewSet):
     queryset = Department.objects.prefetch_related("sections"); serializer_class = DepartmentSerializer
@@ -20,12 +24,22 @@ class AssetViewSet(viewsets.ModelViewSet):
         qs, p = super().get_queryset(), self.request.query_params
         if p.get("type"): qs = qs.filter(asset_type=p["type"])
         if p.get("needs_review") == "true": qs = qs.filter(needs_review=True)
-        if p.get("q"):
-            q = p["q"]
-            qs = qs.filter(Q(tag__icontains=q) | Q(hostname__icontains=q) | Q(location__icontains=q) |
-                           Q(section__name__icontains=q) | Q(section__department__name__icontains=q) |
-                           Q(details__icontains=q))
         return qs
+
+    def list(self, request, *args, **kwargs):
+        q = request.query_params.get("q", "").strip()
+        if not q:
+            return super().list(request, *args, **kwargs)
+        found = search_assets(self.filter_queryset(self.get_queryset()), q)
+        return Response(self.get_serializer(found, many=True).data)
+
+    @action(detail=False, methods=["get"])
+    def export(self, request):
+        r = HttpResponse(build_workbook(),
+                         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        r["Cache-Control"] = "no-store"  # always rebuilt from the current records
+        r["Content-Disposition"] = f'attachment; filename="PC-Inventory-{timezone.now():%Y-%m-%d}.xlsx"'
+        return r
 
     @action(detail=False, methods=["post"])
     def review(self, request):
